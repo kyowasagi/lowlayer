@@ -1,0 +1,164 @@
+{% load static %}
+<!DOCTYPE html>
+<!--<html lang="en" data-theme="dim"> -->
+<html lang="en" data-theme="dim" x-data="themeApp()" x-init="initTheme()">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}LowLayer{% endblock %}</title>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="{% static 'base.js' %}"></script>
+  
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.10/dist/htmx.min.js" integrity="sha384-H5SrcfygHmAuTDZphMHqBJLc3FhssKjG7w/CeCpFReSfwBWDTKpkzPP8c+cLsK+V" crossorigin="anonymous"></script>
+
+  {% comment %} <script>
+    (function () {
+      const savedTheme = localStorage.getItem('theme') || 'dim';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+  </script> {% endcomment %}
+
+  {% comment %} <script>
+  document.documentElement.setAttribute(
+    'data-theme',
+    localStorage.getItem('theme') || 'dim'
+  )
+  </script> {% endcomment %}
+
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" />
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+  <link rel="stylesheet" href="{% static 'courses/css/markdown.css' %}">
+</head>
+<body class="min-h-screen flex flex-col bg-base-100 text-base-content">
+
+  <div class="navbar bg-base-200 border-b border-base-300 px-4 sticky top-0 z-50">
+    <div class="navbar-start">
+      <a href="{% url 'home' %}" class="btn btn-ghost text-xl font-mono font-bold tracking-tight">
+        LowLayer
+      </a>
+    </div>
+
+    <div class="navbar-center hidden lg:flex">
+      <ul class="menu menu-horizontal px-1 gap-1">
+        <li><a href="{% url 'categories' %}" class="font-mono text-sm">categories</a></li>
+        <li><a href="{% url 'philosophy' %}" class="font-mono text-sm">philosophy</a></li>
+      </ul>
+    </div>
+
+    <div class="navbar-end gap-2">
+      <div class="dropdown dropdown-end">
+        <div tabindex="0" role="button" class="btn btn-ghost btn-sm btn-circle">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </div>
+        <ul tabindex="0" class="dropdown-content menu bg-base-200 rounded-box z-50 w-40 p-2 shadow-lg border border-base-300">
+          {% comment %} <li><button onclick="setTheme('light')" class="font-mono text-xs">light</button></li>
+          <li><button onclick="setTheme('dark')" class="font-mono text-xs">dark</button></li>
+          <li><button onclick="setTheme('night')" class="font-mono text-xs">night</button></li>
+          <li><button onclick="setTheme('dim')" class="font-mono text-xs">dim</button></li>
+          <li><button onclick="setTheme('forest')" class="font-mono text-xs">forest</button></li>
+          <li><button onclick="setTheme('dracula')" class="font-mono text-xs">dracula</button></li>
+          <li><button onclick="setTheme('coffee')" class="font-mono text-xs">coffee</button></li>
+          <li><button onclick="setTheme('business')" class="font-mono text-xs">business</button></li>
+          <li><button onclick="setTheme('winter')" class="font-mono text-xs">winter</button></li>
+          <li><button onclick="setTheme('synthwave')" class="font-mono text-xs">synthwave</button></li> {% endcomment %}
+          <li><button @click="setTheme('light')" class="font-mono text-xs">light</button></li>
+          <li><button @click="setTheme('dark')" class="font-mono text-xs">dark</button></li>
+          <li><button @click="setTheme('night')" class="font-mono text-xs">night</button></li>
+          <li><button @click="setTheme('dim')" class="font-mono text-xs">dim</button></li>
+          <li><button @click="setTheme('forest')" class="font-mono text-xs">forest</button></li>
+          <li><button @click="setTheme('dracula')" class="font-mono text-xs">dracula</button></li>
+          <li><button @click="setTheme('coffee')" class="font-mono text-xs">coffee</button></li>
+          <li><button @click="setTheme('business')" class="font-mono text-xs">business</button></li>
+          <li><button @click="setTheme('winter')" class="font-mono text-xs">winter</button></li>
+          <li><button @click="setTheme('synthwave')" class="font-mono text-xs">synthwave</button></li>
+    </ul>
+      </div>
+
+      {% if user.is_authenticated %}
+        {% if user.groups.all.0.name == 'Teacher' or user.is_superuser %}
+          <a href="{% url 'dashboard' %}" class="btn btn-sm btn-outline font-mono">dashboard</a>
+        {% endif %}
+        <div class="dropdown dropdown-end">
+          <div tabindex="0" role="button" class="btn btn-sm btn-ghost font-mono">{{ user.username }}</div>
+          <ul tabindex="0" class="dropdown-content menu bg-base-200 rounded-box z-50 w-40 p-2 shadow-lg border border-base-300">
+            <li>
+              <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="font-mono text-xs text-error">logout</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      {% else %}
+        <a href="{% url 'login' %}" class="btn btn-sm btn-ghost font-mono">login</a>
+        <a href="{% url 'register' %}" class="btn btn-sm btn-primary font-mono">register</a>
+      {% endif %}
+
+      <div class="dropdown dropdown-end lg:hidden">
+        <div tabindex="0" role="button" class="btn btn-ghost btn-sm btn-circle">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </div>
+        <ul tabindex="0" class="dropdown-content menu bg-base-200 rounded-box z-50 w-40 p-2 shadow-lg border border-base-300">
+          <li><a href="{% url 'categories' %}" class="font-mono text-xs">categories</a></li>
+          <li><a href="{% url 'philosophy' %}" class="font-mono text-xs">philosophy</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  {% if messages %}
+  <div class="px-4 pt-4 max-w-4xl mx-auto w-full">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} mb-2">
+      <span class="font-mono text-sm">{{ message }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <main class="flex-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer footer-center bg-base-200 border-t border-base-300 p-6 mt-auto">
+    <div>
+      <p class="font-mono text-sm text-base-content/60">
+        LowLayer &mdash; Learn computing systems from the ground up
+      </p>
+    </div>
+  </footer>
+
+  {% comment %} <script>
+    function setTheme(themeName) {
+      document.documentElement.setAttribute('data-theme', themeName);
+      localStorage.setItem('theme', themeName);
+    }
+  </script> {% endcomment %}
+
+  {% comment %} <script>
+    document.addEventListener('alpine:init', () => {
+      Alpine.data('themeApp', () => ({
+        theme: 'dim',
+
+        initTheme() {
+          this.theme = localStorage.getItem('theme') || 'dim'
+          document.documentElement.setAttribute('data-theme', this.theme)
+        },
+
+        setTheme(name) {
+          this.theme = name
+          document.documentElement.setAttribute('data-theme', name)
+          localStorage.setItem('theme', name)
+        }
+      }))
+    })
+</script> {% endcomment %}
+
+</body>
+</html>

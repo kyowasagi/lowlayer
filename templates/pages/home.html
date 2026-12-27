@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}LowLayer — Learn Computing from the ground up{% endblock %}
+
+{% block content %}
+
+<!-- Hero -->
+<div class="hero min-h-[60vh] bg-base-200">
+  <div class="hero-content text-center py-20">
+    <div class="max-w-2xl">
+      <div class="badge badge-outline badge-sm font-mono mb-4">open learning platform</div>
+      <h1 class="text-5xl font-bold font-mono leading-tight mb-6">
+        Learn Computing<br>
+        <span class="text-primary">From The Ground UP</span>
+      </h1>
+      <p class="text-base-content/70 text-lg mb-8 font-mono">
+        Structured courses on low-level computing, systems, and the craft of building software that actually matters.
+      </p>
+      <div class="flex flex-wrap gap-3 justify-center">
+        <a href="{% url 'categories' %}" class="btn btn-primary font-mono">explore courses</a>
+        <a href="{% url 'philosophy' %}" class="btn btn-outline font-mono">our philosophy</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Stats bar -->
+<div class="bg-base-300 border-y border-base-content/10 py-4">
+  <div class="max-w-5xl mx-auto px-4 flex flex-wrap justify-center gap-8 font-mono text-sm text-base-content/70">
+    <span>Structured learning paths</span>
+    <span>Markdown-first content</span>
+    <span>Teacher-authored courses</span>
+    <span>No tracking, no ads</span>
+  </div>
+</div>
+
+{% if courses %}
+<!-- Featured Courses -->
+<section class="max-w-6xl mx-auto px-4 py-16">
+  <div class="flex items-center gap-3 mb-8">
+    <span class="text-primary font-mono text-sm">01 /</span>
+    <h2 class="text-2xl font-bold font-mono">featured courses</h2>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    {% for course in courses %}
+    <div class="card bg-base-200 border border-base-300 hover:border-primary transition-colors">
+      <div class="card-body">
+        <div class="badge badge-ghost badge-sm font-mono mb-2">{{ course.category.name }}</div>
+        <h3 class="card-title font-mono text-base">{{ course.title }}</h3>
+        <p class="text-sm text-base-content/70 font-mono line-clamp-3">{{ course.description }}</p>
+        <div class="card-actions justify-between items-center mt-4">
+          <span class="text-xs text-base-content/50 font-mono">by {{ course.teacher.username }}</span>
+          <a href="{% url 'course_detail' course.id %}" class="btn btn-sm btn-primary font-mono">view</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if categories %}
+<!-- Categories -->
+<section class="max-w-6xl mx-auto px-4 pb-16">
+  <div class="flex items-center gap-3 mb-8">
+    <span class="text-primary font-mono text-sm">02 /</span>
+    <h2 class="text-2xl font-bold font-mono">browse by category</h2>
+  </div>
+  <div class="flex flex-wrap gap-3">
+    {% for category in categories %}
+    <a href="{% url 'category_detail' category.slug %}" class="btn btn-outline font-mono">
+      {{ category.name }}
+    </a>
+    {% endfor %}
+    <a href="{% url 'categories' %}" class="btn btn-ghost font-mono text-base-content/50">
+      all categories &rarr;
+    </a>
+  </div>
+</section>
+{% endif %}
+
+{% if not user.is_authenticated %}
+<!-- CTA -->
+<section class="bg-base-200 border-t border-base-300 py-16">
+  <div class="max-w-2xl mx-auto px-4 text-center">
+    <h2 class="text-3xl font-bold font-mono mb-4">ready to go deep?</h2>
+    <p class="text-base-content/70 font-mono mb-8">Create a free account to access full lesson content.</p>
+    <a href="{% url 'register' %}" class="btn btn-primary font-mono">get started</a>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard — LowLayer{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-12">
+
+  <div class="flex items-center justify-between mb-10">
+    <div>
+      <div class="badge badge-outline badge-sm font-mono mb-3">teacher dashboard</div>
+      <h1 class="text-3xl font-bold font-mono">your courses</h1>
+      <p class="text-base-content/60 font-mono text-sm mt-1">manage your content</p>
+    </div>
+    <a href="{% url 'editor_new' %}" class="btn btn-primary font-mono">+ new course</a>
+  </div>
+
+  {% if courses %}
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    {% for course in courses %}
+    <div class="card bg-base-200 border border-base-300">
+      <div class="card-body">
+        <div class="badge badge-ghost badge-sm font-mono">{{ course.category.name }}</div>
+        <h2 class="card-title font-mono text-base mt-2">{{ course.title }}</h2>
+        <p class="text-sm text-base-content/70 font-mono">{{ course.description }}</p>
+        <p class="text-xs text-base-content/40 font-mono mt-1">
+          {{ course.lessons.count }} lesson{{ course.lessons.count|pluralize }} &bull; created {{ course.created_at|date:"N j, Y" }}
+        </p>
+        <div class="card-actions justify-between items-center mt-4">
+          <a href="{% url 'course_detail' course.id %}" class="btn btn-xs btn-ghost font-mono">preview</a>
+          <div class="flex gap-2">
+            <a href="{% url 'editor_edit' course.id %}" class="btn btn-sm btn-outline font-mono">edit</a>
+            <a href="{% url 'delete_course' course.id %}" class="btn btn-sm btn-error btn-outline font-mono">delete</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center py-20">
+    <p class="font-mono text-base-content/50 mb-6">You have not created any courses yet.</p>
+    <a href="{% url 'editor_new' %}" class="btn btn-primary font-mono">create your first course</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

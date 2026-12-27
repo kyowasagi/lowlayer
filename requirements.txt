@@ -1,0 +1,6 @@
+Django>=5.2,<7.0
+Markdown>=3.7,<4.0
+Pygments>=2.18,<3.0
+python-dotenv>=1.0,<2.0
+# Optional: install mysqlclient if you configure MySQL through DB_ENGINE.
+# mysqlclient>=2.2,<3.0

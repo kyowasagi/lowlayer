@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block title %}Categories — LowLayer{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-16">
+
+  <div class="mb-10">
+    <div class="badge badge-outline badge-sm font-mono mb-4">all topics</div>
+    <h1 class="text-4xl font-bold font-mono">categories</h1>
+  </div>
+
+  {% if categories %}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    {% for category in categories %}
+    <a href="{% url 'category_detail' category.slug %}" class="card bg-base-200 border border-base-300 hover:border-primary transition-colors cursor-pointer">
+      <div class="card-body">
+        <h2 class="card-title font-mono text-base">{{ category.name }}</h2>
+        <p class="text-xs text-base-content/50 font-mono">
+          {{ category.courses.count }} course{{ category.courses.count|pluralize }}
+        </p>
+        <div class="card-actions justify-end mt-2">
+          <span class="text-primary font-mono text-sm">&rarr;</span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center py-20">
+    <p class="font-mono text-base-content/50">No categories yet. Check back soon.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

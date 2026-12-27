@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ category.name }} — LowLayer{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-16">
+
+  <div class="mb-2">
+    <a href="{% url 'categories' %}" class="link link-hover font-mono text-sm text-base-content/50">&larr; all categories</a>
+  </div>
+
+  <div class="mb-10">
+    <div class="badge badge-outline badge-sm font-mono mb-4">category</div>
+    <h1 class="text-4xl font-bold font-mono">{{ category.name }}</h1>
+    <p class="text-base-content/60 font-mono text-sm mt-2">{{ courses.count }} course{{ courses.count|pluralize }}</p>
+  </div>
+
+  {% if courses %}
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    {% for course in courses %}
+    <div class="card bg-base-200 border border-base-300 hover:border-primary transition-colors">
+      <div class="card-body">
+        <h2 class="card-title font-mono text-base">{{ course.title }}</h2>
+        <p class="text-sm text-base-content/70 font-mono">{{ course.description }}</p>
+        <div class="card-actions justify-between items-center mt-4">
+          <span class="text-xs text-base-content/50 font-mono">by {{ course.teacher.username }}</span>
+          <a href="{% url 'course_detail' course.id %}" class="btn btn-sm btn-primary font-mono">view course</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center py-20">
+    <p class="font-mono text-base-content/50">No courses in this category yet.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

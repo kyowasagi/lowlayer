@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block title %}Register — LowLayer{% endblock %}
+
+{% block content %}
+<div class="min-h-[70vh] flex items-center justify-center px-4 py-16">
+  <div class="card bg-base-200 border border-base-300 w-full max-w-md">
+    <div class="card-body">
+      <div class="mb-6">
+        <h1 class="text-2xl font-bold font-mono">Create Account</h1>
+        <p class="text-base-content/60 font-mono text-sm mt-1">students register here. teachers are promoted by an admin.</p>
+      </div>
+
+      {% if form.non_field_errors %}
+      <div class="alert alert-error mb-4">
+        {% for error in form.non_field_errors %}
+        <span class="font-mono text-sm">{{ error }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+
+        {% for field in form %}
+        <div class="form-control mb-4">
+          <label class="label">
+            <span class="label-text font-mono text-sm">{{ field.label|lower }}</span>
+          </label>
+          {% if field.field.widget.input_type == 'password' %}
+          <br> <!-- I just add that-->
+          <input
+            type="password"
+            name="{{ field.html_name }}"
+            class="input w-full input-bordered font-mono {% if field.errors %}input-error{% endif %}"
+          >
+          {% else %}
+          <br> <!-- i just added that-->
+          <input
+            type="{{ field.field.widget.input_type }}"
+            name="{{ field.html_name }}"
+            value="{{ field.value|default:'' }}"
+            class="input w-full input-bordered font-mono {% if field.errors %}input-error{% endif %}"
+          >
+          {% endif %}
+          {% if field.errors %}
+          <label class="label">
+            <span class="label-text-alt text-error font-mono">{{ field.errors.0 }}</span>
+          </label>
+          {% endif %}
+        </div>
+        {% endfor %}
+
+        <button type="submit" class="btn btn-primary w-full font-mono mt-2">Create account</button>
+      </form>
+
+      <div class="divider font-mono text-xs">or</div>
+
+      <p class="text-center font-mono text-sm text-base-content/70">
+        already have an account?
+        <a href="{% url 'login' %}" class="link link-primary">sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,747 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% comment %} {% extends 'base.html' %}
+
+{% block title %}{% if course %}Edit Course{% else %}New Course{% endif %} — LowLayer{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-12">
+
+  <div class="mb-4">
+    <a href="{% url 'dashboard' %}" class="link link-hover font-mono text-sm text-base-content/50">&larr; dashboard</a>
+  </div>
+
+  <div class="mb-8">
+    <div class="badge badge-outline badge-sm font-mono mb-3">teacher dashboard</div>
+    <h1 class="text-3xl font-bold font-mono">{% if course %}edit course{% else %}new course{% endif %}</h1>
+  </div>
+
+  <form method="post" id="editor-form">
+    {% csrf_token %}
+
+    <!-- Course Details -->
+    <div class="card bg-base-200 border border-base-300 mb-6">
+      <div class="card-body">
+        <h2 class="font-mono font-bold text-sm text-base-content/70 uppercase tracking-widest mb-4">course details</h2>
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-error mb-4">
+          <span class="font-mono text-sm">{{ form.non_field_errors.0 }}</span>
+        </div>
+        {% endif %}
+
+        <div class="form-control mb-4">
+          <label class="label">
+            <span class="label-text font-mono text-sm">title</span>
+          </label>
+          <input type="text" name="{{ form.title.html_name }}"
+                 value="{{ form.title.value|default:'' }}"
+                 class="input input-bordered font-mono {% if form.title.errors %}input-error{% endif %}">
+          {% if form.title.errors %}
+          <label class="label"><span class="label-text-alt text-error font-mono">{{ form.title.errors.0 }}</span></label>
+          {% endif %}
+        </div>
+
+        <div class="form-control mb-4">
+          <label class="label">
+            <span class="label-text font-mono text-sm">description</span>
+          </label>
+          <textarea name="{{ form.description.html_name }}"
+                    class="textarea textarea-bordered font-mono h-24 {% if form.description.errors %}textarea-error{% endif %}">{{ form.description.value|default:'' }}</textarea>
+          {% if form.description.errors %}
+          <label class="label"><span class="label-text-alt text-error font-mono">{{ form.description.errors.0 }}</span></label>
+          {% endif %}
+        </div>
+
+        <div class="form-control mb-2">
+          <label class="label">
+            <span class="label-text font-mono text-sm">category</span>
+          </label>
+          <select name="{{ form.category.html_name }}" class="select select-bordered font-mono {% if form.category.errors %}select-error{% endif %}">
+            <option value="">-- select category --</option>
+            {% for choice_val, choice_label in form.fields.category.choices %}
+              {% if choice_val %}
+              <option value="{{ choice_val }}" {% if form.category.value|stringformat:"s" == choice_val|stringformat:"s" %}selected{% endif %}>
+                {{ choice_label }}
+              </option>
+              {% endif %}
+            {% endfor %}
+          </select>
+          {% if form.category.errors %}
+          <label class="label"><span class="label-text-alt text-error font-mono">{{ form.category.errors.0 }}</span></label>
+          {% endif %}
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Lessons Formset -->
+    {{ formset.management_form }}
+
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="font-mono font-bold text-sm text-base-content/70 uppercase tracking-widest">lessons</h2>
+      <button type="button" id="add-lesson" class="btn btn-sm btn-outline font-mono">+ add lesson</button>
+    </div>
+
+    <div id="lessons-container">
+      {% for lesson_form in formset %}
+      <div class="lesson-form card bg-base-200 border border-base-300 mb-4">
+        <div class="card-body">
+          {{ lesson_form.id }}
+          {% if lesson_form.DELETE %}
+          <div class="flex justify-end mb-2">
+            <label class="flex items-center gap-2 cursor-pointer">
+              {{ lesson_form.DELETE }}
+              <span class="font-mono text-xs text-error">delete this lesson</span>
+            </label>
+          </div>
+          {% endif %}
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div class="form-control md:col-span-2">
+              <label class="label">
+                <span class="label-text font-mono text-sm">lesson title</span>
+              </label>
+              <input type="text" name="{{ lesson_form.title.html_name }}"
+                     value="{{ lesson_form.title.value|default:'' }}"
+                     class="input input-bordered font-mono input-sm">
+            </div>
+            <div class="form-control">
+              <label class="label">
+                <span class="label-text font-mono text-sm">order</span>
+              </label>
+              <input type="number" name="{{ lesson_form.order.html_name }}"
+                     value="{{ lesson_form.order.value|default:forloop.counter }}"
+                     class="input input-bordered font-mono input-sm">
+            </div>
+          </div>
+
+          <div class="form-control">
+            <label class="label">
+              <span class="label-text font-mono text-sm">content (markdown)</span>
+            </label>
+            <textarea name="{{ lesson_form.content.html_name }}"
+                      class="textarea textarea-bordered font-mono text-sm h-40">{{ lesson_form.content.value|default:'' }}</textarea>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Empty form template for JS cloning -->
+    <template id="lesson-template">
+      <div class="lesson-form card bg-base-200 border border-base-300 mb-4">
+        <div class="card-body">
+          <input type="hidden" name="lessons-__prefix__-id">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div class="form-control md:col-span-2">
+              <label class="label">
+                <span class="label-text font-mono text-sm">lesson title</span>
+              </label>
+              <input type="text" name="lessons-__prefix__-title" class="input input-bordered font-mono input-sm">
+            </div>
+            <div class="form-control">
+              <label class="label">
+                <span class="label-text font-mono text-sm">order</span>
+              </label>
+              <input type="number" name="lessons-__prefix__-order" value="" class="input input-bordered font-mono input-sm">
+            </div>
+          </div>
+          <div class="form-control">
+            <label class="label">
+              <span class="label-text font-mono text-sm">content (markdown)</span>
+            </label>
+            <textarea name="lessons-__prefix__-content" class="textarea textarea-bordered font-mono text-sm h-40"></textarea>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <div class="flex justify-end gap-3 mt-8">
+      <a href="{% url 'dashboard' %}" class="btn btn-ghost font-mono">cancel</a>
+      <button type="submit" class="btn btn-primary font-mono">
+        {% if course %}save changes{% else %}create course{% endif %}
+      </button>
+    </div>
+
+  </form>
+</div>
+
+<script>
+  const addBtn = document.getElementById('add-lesson');
+  const container = document.getElementById('lessons-container');
+  const template = document.getElementById('lesson-template');
+  const totalForms = document.getElementById('id_lessons-TOTAL_FORMS');
+
+  addBtn.addEventListener('click', function() {
+    const count = parseInt(totalForms.value);
+    const newForm = template.content.cloneNode(true);
+    const html = newForm.querySelector('.lesson-form');
+    html.innerHTML = html.innerHTML.replace(/__prefix__/g, count);
+    // Set default order
+    const orderInput = html.querySelector('input[name$="-order"]');
+    if (orderInput) orderInput.value = count + 1;
+    container.appendChild(html);
+    totalForms.value = count + 1;
+  });
+</script>
+
+{% endblock %} {% endcomment %}
+
+{% comment %}
+
+{% block title %}{% if course %}Edit Course{% else %}New Course{% endif %} — LowLayer{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-12">
+
+  <div class="mb-4">
+    <a href="{% url 'dashboard' %}" class="link link-hover font-mono text-sm text-base-content/50">&larr; dashboard</a>
+  </div>
+
+  <div class="mb-8">
+    <div class="badge badge-outline badge-sm font-mono mb-3">teacher dashboard</div>
+    <h1 class="text-3xl font-bold font-mono">{% if course %}edit course{% else %}new course{% endif %}</h1>
+  </div>
+
+
+  <!-- Course Images -->
+    <div class="mt-6 mb-10 card bg-base-200 border border-base-300">
+      <div class="card-body">
+        <h2 class="font-mono font-bold text-sm text-base-content/70 uppercase tracking-widest">
+          course images
+        </h2>
+
+        {% if course %}
+        <form id="image-upload-form" enctype="multipart/form-data">
+          {% csrf_token %}
+          <input type="file" name="images" multiple class="file-input file-input-bordered w-full font-mono" />
+          <button type="submit" class="btn btn-primary btn-sm mt-2 font-mono">
+            upload images
+          </button>
+        </form>
+
+        <div id="image-list" class="mt-4 space-y-3"></div>
+        {% else %}
+        <p class="text-sm font-mono text-base-content/50">
+          Save course first to enable image uploads
+        </p>
+        {% endif %}
+      </div>
+    </div>
+
+  <form method="post" id="editor-form">
+    {% csrf_token %}
+
+    <!-- Course Details -->
+    <div class="card bg-base-200 border border-base-300 mb-6">
+      <div class="card-body">
+        <h2 class="font-mono font-bold text-sm text-base-content/70 uppercase tracking-widest mb-4">course details</h2>
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-error mb-4">
+          <span class="font-mono text-sm">{{ form.non_field_errors.0 }}</span>
+        </div>
+        {% endif %}
+
+        <div class="form-control mb-4">
+          <label class="label">
+            <span class="label-text font-mono text-sm">title</span>
+            
+          </label>
+          <br>
+          <input type="text" name="{{ form.title.html_name }}"
+                 value="{{ form.title.value|default:'' }}"
+                 class="w-full input input-bordered font-mono {% if form.title.errors %}input-error{% endif %}">
+          {% if form.title.errors %}
+          <label class="label"><span class="label-text-alt text-error font-mono">{{ form.title.errors.0 }}</span></label>
+          {% endif %}
+        </div>
+
+        <div class="form-control mb-4">
+          <label class="label">
+            <span class="label-text font-mono text-sm">description</span>
+          </label>
+          <br>
+          <textarea name="{{ form.description.html_name }}"
+                    class="textarea textarea-bordered font-mono h-30 w-full {% if form.description.errors %}textarea-error{% endif %}">{{ form.description.value|default:'' }}</textarea>
+          {% if form.description.errors %}
+          <label class="label"><span class="label-text-alt text-error font-mono">{{ form.description.errors.0 }}</span></label>
+          {% endif %}
+        </div>
+
+        <div class="form-control mb-2">
+          <label class="label">
+            <span class="label-text font-mono text-sm">category</span>
+          </label>
+          <select name="{{ form.category.html_name }}" class="select select-bordered font-mono  {% if form.category.errors %}select-error{% endif %}">
+            <option value="">-- select category --</option>
+            {% for choice_val, choice_label in form.fields.category.choices %}
+              {% if choice_val %}
+              <option value="{{ choice_val }}" {% if form.category.value|stringformat:"s" == choice_val|stringformat:"s" %}selected{% endif %}>
+                {{ choice_label }}
+              </option>
+              {% endif %}
+            {% endfor %}
+          </select>
+          {% if form.category.errors %}
+          <label class="label"><span class="label-text-alt text-error font-mono">{{ form.category.errors.0 }}</span></label>
+          {% endif %}
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Lessons Formset -->
+    {{ formset.management_form }}
+
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="font-mono font-bold text-sm text-base-content/70 uppercase tracking-widest">lessons</h2>
+      <button type="button" id="add-lesson" class="btn btn-sm btn-outline font-mono">+ add lesson</button>
+    </div>
+
+    <div id="lessons-container">
+      {% for lesson_form in formset %}
+      <div class="lesson-form card bg-base-200 border border-base-300 mb-4">
+        <div class="card-body">
+          {{ lesson_form.id }}
+
+          {# Hidden DELETE checkbox — Django needs it; the button below triggers it #}
+          <div class="hidden">{{ lesson_form.DELETE }}</div>
+
+          <div class="flex justify-between items-center mb-4">
+            <span class="font-mono text-xs text-base-content/40 uppercase tracking-widest">lesson {{ forloop.counter }}</span>
+            <button type="button"
+                    class="btn btn-xs btn-error btn-outline font-mono delete-lesson-btn">
+              delete lesson
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div class="form-control md:col-span-2">
+              <label class="label">
+                <span class="label-text font-mono text-sm">lesson title</span>
+              </label>
+              <input type="text" name="{{ lesson_form.title.html_name }}"
+                     value="{{ lesson_form.title.value|default:'' }}"
+                     class="input input-bordered font-mono input-sm">
+            </div>
+            <div class="form-control">
+              <label class="label">
+                <span class="label-text font-mono text-sm">order</span>
+              </label>
+              <input type="number" name="{{ lesson_form.order.html_name }}"
+                     value="{{ lesson_form.order.value|default:forloop.counter }}"
+                     class="input input-bordered font-mono input-sm w-25"> 
+            </div>
+          </div>
+
+          <div class="form-control">
+            <label class="label">
+              <span class="label-text font-mono text-sm">content (markdown)</span>
+            </label>
+            <textarea name="{{ lesson_form.content.html_name }}"
+                      class="textarea textarea-bordered font-mono text-sm h-70 w-full">{{ lesson_form.content.value|default:'' }}</textarea>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Empty form template for JS cloning -->
+    <template id="lesson-template">
+      <div class="lesson-form card bg-base-200 border border-base-300 mb-4">
+        <div class="card-body">
+          <input type="hidden" name="lessons-__prefix__-id">
+          <div class="flex justify-between items-center mb-4">
+            <span class="font-mono text-xs text-base-content/40 uppercase tracking-widest">new lesson</span>
+            <button type="button"
+                    class="btn btn-xs btn-error btn-outline font-mono delete-lesson-btn">
+              delete lesson
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div class="form-control md:col-span-2">
+              <label class="label">
+                <span class="label-text font-mono text-sm">lesson title</span>
+              </label>
+              <input type="text" name="lessons-__prefix__-title" class="input input-bordered font-mono input-sm">
+            </div>
+            <div class="form-control">
+              <label class="label">
+                <span class="label-text font-mono text-sm">order</span>
+              </label>
+              <input type="number" name="lessons-__prefix__-order" value="" class="input input-bordered font-mono input-sm w-25"> <!--I added w-25-->
+            </div>
+          </div>
+          <div class="form-control">
+            <label class="label">
+              <span class="label-text font-mono text-sm">content (markdown)</span>
+            </label>
+            <textarea name="lessons-__prefix__-content" class="textarea textarea-bordered font-mono text-sm h-70 w-full "></textarea> 
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <div class="flex justify-end gap-3 mt-8">
+      <a href="{% url 'dashboard' %}" class="btn btn-ghost font-mono">cancel</a>
+      <button type="submit" class="btn btn-primary font-mono">
+        {% if course %}save changes{% else %}create course{% endif %}
+      </button>
+    </div>
+
+  </form>
+</div>
+
+<script>
+  const addBtn = document.getElementById('add-lesson');
+  const container = document.getElementById('lessons-container');
+  const template = document.getElementById('lesson-template');
+  const totalForms = document.getElementById('id_lessons-TOTAL_FORMS');
+
+  // Add lesson
+  addBtn.addEventListener('click', function () {
+    const count = parseInt(totalForms.value);
+    const clone = template.content.cloneNode(true);
+    const card = clone.querySelector('.lesson-form');
+    card.innerHTML = card.innerHTML.replace(/__prefix__/g, count);
+    const orderInput = card.querySelector('input[name$="-order"]');
+    if (orderInput) orderInput.value = count + 1;
+    container.appendChild(card);
+    totalForms.value = count + 1;
+  });
+
+  // Delete lesson — event delegation so it works for dynamically added cards too
+  container.addEventListener('click', function (e) {
+    const btn = e.target.closest('.delete-lesson-btn');
+    if (!btn) return;
+
+    const card = btn.closest('.lesson-form');
+    const deleteCheckbox = card.querySelector('input[type="checkbox"][name$="-DELETE"]');
+
+    if (deleteCheckbox) {
+      // Existing lesson — check the hidden DELETE checkbox and hide the card
+      deleteCheckbox.checked = true;
+      card.style.display = 'none';
+    } else {
+      // New lesson (no id, no DELETE field) — remove from DOM and fix TOTAL_FORMS
+      card.remove();
+      totalForms.value = parseInt(totalForms.value) - 1;
+    }
+  });
+</script>
+
+
+<script>
+
+  
+const courseId = "{{ course.id|default:'null' }}";
+
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text);
+}
+
+// Upload
+const uploadForm = document.getElementById("image-upload-form");
+const imageList = document.getElementById("image-list");
+
+if (uploadForm) {
+  uploadForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const formData = new FormData(uploadForm);
+
+    const res = await fetch(`/dashboard/editor/${courseId}/upload-image/`, {
+      method: "POST",
+      body: formData,
+      headers: {
+        "X-CSRFToken": "{{ csrf_token }}"
+      }
+    });
+
+    const data = await res.json();
+
+    data.urls.forEach(url => {
+      const filename = url.split("/").pop();
+
+      const div = document.createElement("div");
+      div.className = "p-3 bg-base-100 border rounded font-mono text-xs";
+
+      div.innerHTML = `
+        <img src="${url}" class="w-32 h-32 object-cover mb-2 rounded" />
+
+        <div class="break-all">${window.location.origin}${url}</div>
+
+        <div class="flex gap-2 mt-2">
+          <button class="btn btn-xs btn-outline copy-btn">copy</button>
+          <button class="btn btn-xs btn-error delete-btn">delete</button>
+        </div>
+      `;
+
+      div.querySelector(".copy-btn").onclick = () => {
+        copyToClipboard(window.location.origin + url);
+      };
+
+      div.querySelector(".delete-btn").onclick = async () => {
+        await fetch(`/dashboard/editor/${courseId}/delete-image/`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "X-CSRFToken": "{{ csrf_token }}"
+          },
+          body: `filename=${filename}`
+        });
+
+        div.remove();
+      };
+
+      imageList.appendChild(div);
+
+          div.querySelector(".insert-btn").onclick = () => {
+    insertAtCursor(`![image](${window.location.origin + url})`);
+  };
+    });
+    uploadForm.reset(); // I added this
+
+
+  });
+}
+</script>
+
+
+<script>
+async function loadImages() {
+  if (!courseId || courseId === "null") return;
+
+  const res = await fetch(`/dashboard/editor/${courseId}/images/`);
+  const data = await res.json();
+
+  data.urls.forEach(url => {
+    const filename = url.split("/").pop();
+
+    const div = document.createElement("div");
+    div.className = "p-3 bg-base-100 border rounded font-mono text-xs";
+
+    div.innerHTML = `
+      <img src="${url}" class="w-32 h-32 object-cover mb-2 rounded" />
+
+      <div class="break-all">${window.location.origin}${url}</div>
+
+      <div class="flex gap-2 mt-2">
+        <button class="btn btn-xs btn-outline copy-btn">copy</button>
+        <button class="btn btn-xs btn-error delete-btn">delete</button>
+      </div>
+    `;
+
+    div.querySelector(".copy-btn").onclick = () => {
+      navigator.clipboard.writeText(window.location.origin + url);
+    };
+
+    div.querySelector(".delete-btn").onclick = async () => {
+      await fetch(`/dashboard/editor/${courseId}/delete-image/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: `filename=${filename}`
+      });
+
+      div.remove();
+    };
+
+    imageList.appendChild(div);
+  });
+}
+
+loadImages();
+
+</script>
+
+
+
+{% endblock %}
+
+{% endcomment %}
+
+
+{% block title %}{% if course %}Edit Course{% else %}New Course{% endif %} — LowLayer{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-12">
+
+  <div class="mb-4">
+    <a href="{% url 'dashboard' %}" class="link link-hover font-mono text-sm text-base-content/50">&larr; dashboard</a>
+  </div>
+
+  <div class="mb-8">
+    <div class="badge badge-outline badge-sm font-mono mb-3">teacher dashboard</div>
+    <h1 class="text-3xl font-bold font-mono">{% if course %}edit course{% else %}new course{% endif %}</h1>
+  </div>
+
+  <!-- Course Images -->
+  <div class="mt-6 mb-10 card bg-base-200 border border-base-300">
+    <div class="card-body">
+      <h2 class="font-mono font-bold text-sm text-base-content/70 uppercase tracking-widest">
+        course images
+      </h2>
+
+      {% if course %}
+        <form id="image-upload-form" enctype="multipart/form-data">
+          {% csrf_token %}
+          <input type="file" name="images" multiple class="file-input file-input-bordered w-full font-mono" />
+          <button type="submit" class="btn btn-primary btn-sm mt-2 font-mono">upload images</button>
+        </form>
+        <div id="image-list" class="mt-4 space-y-3"></div>
+      {% else %}
+        <p class="text-sm font-mono text-base-content/50">Save course first to enable image uploads</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <form method="post" id="editor-form">
+    {% csrf_token %}
+
+    <!-- Course Details -->
+    <div class="card bg-base-200 border border-base-300 mb-6">
+      <div class="card-body">
+        <h2 class="font-mono font-bold text-sm text-base-content/70 uppercase tracking-widest mb-4">course details</h2>
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-error mb-4">
+            <span class="font-mono text-sm">{{ form.non_field_errors.0 }}</span>
+          </div>
+        {% endif %}
+
+        <div class="form-control mb-4">
+          <label class="label"><span class="label-text font-mono text-sm">title</span></label><br>
+          <input type="text" name="{{ form.title.html_name }}" value="{{ form.title.value|default:'' }}"
+            class="w-full input input-bordered font-mono {% if form.title.errors %}input-error{% endif %}">
+          {% if form.title.errors %}
+            <label class="label"><span class="label-text-alt text-error font-mono">{{ form.title.errors.0 }}</span></label>
+          {% endif %}
+        </div>
+
+        <div class="form-control mb-4">
+          <label class="label"><span class="label-text font-mono text-sm">description</span></label><br>
+          <textarea name="{{ form.description.html_name }}"
+            class="textarea textarea-bordered font-mono h-30 w-full {% if form.description.errors %}textarea-error{% endif %}">{{ form.description.value|default:'' }}</textarea>
+          {% if form.description.errors %}
+            <label class="label"><span class="label-text-alt text-error font-mono">{{ form.description.errors.0 }}</span></label>
+          {% endif %}
+        </div>
+
+        <div class="form-control mb-2">
+          <label class="label"><span class="label-text font-mono text-sm">category</span></label>
+          <select name="{{ form.category.html_name }}"
+            class="select select-bordered font-mono {% if form.category.errors %}select-error{% endif %}">
+            <option value="">-- select category --</option>
+            {% for choice_val, choice_label in form.fields.category.choices %}
+              {% if choice_val %}
+                <option value="{{ choice_val }}"
+                  {% if form.category.value|stringformat:"s" == choice_val|stringformat:"s" %}selected{% endif %}>
+                  {{ choice_label }}
+                </option>
+              {% endif %}
+            {% endfor %}
+          </select>
+          {% if form.category.errors %}
+            <label class="label"><span class="label-text-alt text-error font-mono">{{ form.category.errors.0 }}</span></label>
+          {% endif %}
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Lessons Formset -->
+    {{ formset.management_form }}
+
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="font-mono font-bold text-sm text-base-content/70 uppercase tracking-widest">lessons</h2>
+      <button type="button" id="add-lesson" class="btn btn-sm btn-outline font-mono">+ add lesson</button>
+    </div>
+
+    <div id="lessons-container">
+      {% for lesson_form in formset %}
+        <div class="lesson-form card bg-base-200 border border-base-300 mb-4">
+          <div class="card-body">
+            {{ lesson_form.id }}
+            <div class="hidden">{{ lesson_form.DELETE }}</div>
+
+            <div class="flex justify-between items-center mb-4">
+              <span class="font-mono text-xs text-base-content/40 uppercase tracking-widest">lesson {{ forloop.counter }}</span>
+              <button type="button" class="btn btn-xs btn-error btn-outline font-mono delete-lesson-btn">delete lesson</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+              <div class="form-control md:col-span-2">
+                <label class="label"><span class="label-text font-mono text-sm">lesson title</span></label>
+                <input type="text" name="{{ lesson_form.title.html_name }}" value="{{ lesson_form.title.value|default:'' }}"
+                  class="input input-bordered font-mono input-sm">
+              </div>
+              <div class="form-control">
+                <label class="label"><span class="label-text font-mono text-sm">order</span></label>
+                <input type="number" name="{{ lesson_form.order.html_name }}" value="{{ lesson_form.order.value|default:forloop.counter }}"
+                  class="input input-bordered font-mono input-sm w-25">
+              </div>
+            </div>
+
+            <div class="form-control">
+              <label class="label"><span class="label-text font-mono text-sm">content (markdown)</span></label>
+              <textarea name="{{ lesson_form.content.html_name }}"
+                class="textarea textarea-bordered font-mono text-sm h-70 w-full">{{ lesson_form.content.value|default:'' }}</textarea>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Empty form template for JS cloning -->
+    <template id="lesson-template">
+      <div class="lesson-form card bg-base-200 border border-base-300 mb-4">
+        <div class="card-body">
+          <input type="hidden" name="lessons-__prefix__-id">
+          <div class="flex justify-between items-center mb-4">
+            <span class="font-mono text-xs text-base-content/40 uppercase tracking-widest">new lesson</span>
+            <button type="button" class="btn btn-xs btn-error btn-outline font-mono delete-lesson-btn">delete lesson</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div class="form-control md:col-span-2">
+              <label class="label"><span class="label-text font-mono text-sm">lesson title</span></label>
+              <input type="text" name="lessons-__prefix__-title" class="input input-bordered font-mono input-sm">
+            </div>
+            <div class="form-control">
+              <label class="label"><span class="label-text font-mono text-sm">order</span></label>
+              <input type="number" name="lessons-__prefix__-order" value="" class="input input-bordered font-mono input-sm w-25">
+            </div>
+          </div>
+          <div class="form-control">
+            <label class="label"><span class="label-text font-mono text-sm">content (markdown)</span></label>
+            <textarea name="lessons-__prefix__-content" class="textarea textarea-bordered font-mono text-sm h-70 w-full"></textarea>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <div class="flex justify-end gap-3 mt-8">
+      <a href="{% url 'dashboard' %}" class="btn btn-ghost font-mono">cancel</a>
+      <button type="submit" class="btn btn-primary font-mono">
+        {% if course %}save changes{% else %}create course{% endif %}
+      </button>
+    </div>
+  </form>
+
+</div>
+
+{# ── Inject server-side values so editor.js can read them without inline Django tags ── #}
+<script>
+  window.EDITOR_COURSE_ID  = "{{ course.id|default:'null' }}";
+  window.EDITOR_CSRF_TOKEN = "{{ csrf_token }}";
+</script>
+
+{# ── Load the extracted editor script — place your static path as needed ── #}
+<script src="{% static 'courses/js/editor.js' %}"></script>
+
+{% endblock %}

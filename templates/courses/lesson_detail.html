@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% load markdown_extras %}
+{% block title %}{{ lesson.title }} — {{ course.title }} — LowLayer{% endblock %}
+
+{% block content %}
+
+<!--I only added hx-boost, hx-target, hx-swap-->
+
+
+<!-- I added this for LaTeX -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  renderMathInElement(document.querySelector(".prose"), {
+    delimiters: [
+      {left: "$$", right: "$$", display: true},
+      {left: "$", right: "$", display: false}
+    ]
+  });
+});
+</script>
+
+<!-- GG LaTEX -->
+
+<div class="max-w-6xl mx-auto px-4 py-12"
+     hx-boost="true"
+     hx-target="body"
+     hx-swap="innerHTML"
+  >
+
+  <div class="mb-4">
+    <a href="{% url 'course_detail' course.id %}" class="link link-hover font-mono text-sm text-base-content/50">&larr; {{ course.title }}</a>
+  </div>
+
+  <div class="flex gap-8 flex-col lg:flex-row">
+
+    <!-- Lesson Sidebar -->
+    <aside class="lg:w-72 flex-shrink-0">
+      <div class="card bg-base-200 border border-base-300 sticky top-20">
+        <div class="card-body p-4">
+          <h2 class="font-mono font-bold text-sm mb-3 text-base-content/70 uppercase tracking-widest">lessons</h2>
+          <ul class="menu menu-sm p-0 gap-1">
+            {% for l in lessons %}
+            <li>
+              <a href="{% url 'lesson_detail' course.id l.id %}"
+                 class="font-mono text-sm {% if l.id == lesson.id %}active{% endif %}">
+                <span class="text-base-content/40 text-xs">{{ l.order|stringformat:"02d" }}</span>
+                {{ l.title }}
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Lesson Content -->
+    <main class="flex-1 min-w-0">
+      <div class="mb-6">
+        <span class="text-base-content/40 font-mono text-sm">lesson {{ lesson.order|stringformat:"02d" }}</span>
+        <h1 class="text-3xl font-bold font-mono mt-1">{{ lesson.title }}</h1>
+      </div>
+
+      {% if user.is_authenticated %}
+      <!-- Rendered Markdown -->
+      <div class="prose prose-base max-w-none
+                  prose-headings:font-mono prose-headings:font-bold
+                  prose-code:font-mono prose-code:bg-base-300 prose-code:rounded prose-code:px-1
+                  prose-pre:bg-base-300 prose-pre:border prose-pre:border-base-content/10
+                  prose-a:text-primary prose-a:no-underline hover:prose-a:underline">
+        {{ lesson.content|markdown }}
+      </div>
+
+      <!-- Lesson Navigation -->
+      <div class="divider mt-10"></div>
+      <div class="flex justify-between items-center">
+        {% for l in lessons %}
+          {% if l.id == lesson.id %}
+            {% if not forloop.first %}
+              {% with prev_index=forloop.counter0|add:"-1" %}
+              {% endwith %}
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+
+        <div class="flex gap-3 items-center w-full justify-between">
+          <!-- Previous lesson -->
+          <div>
+            {% for l in lessons %}
+              {% if forloop.counter == lesson.order|add:"-1" %}
+                <a href="{% url 'lesson_detail' course.id l.id %}" class="btn btn-outline btn-sm font-mono">&larr; {{ l.title }}</a>
+              {% endif %}
+            {% endfor %}
+          </div>
+
+          <a href="{% url 'course_detail' course.id %}" class="btn btn-ghost btn-sm font-mono">overview</a>
+
+          <!-- Next lesson -->
+          <div>
+            {% for l in lessons %}
+              {% if forloop.counter == lesson.order|add:"1" %}
+                <a href="{% url 'lesson_detail' course.id l.id %}" class="btn btn-outline btn-sm font-mono">{{ l.title }} &rarr;</a>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      {% else %}
+      <!-- Not logged in -->
+      <div class="card bg-base-200 border border-base-300 p-10 text-center">
+        <h2 class="font-mono font-bold text-xl mb-4">login required</h2>
+        <p class="text-base-content/60 font-mono text-sm mb-6">
+          You need to be logged in to read lesson content.
+        </p>
+        <div class="flex gap-3 justify-center">
+          <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-primary font-mono">sign in</a>
+          <a href="{% url 'register' %}" class="btn btn-outline font-mono">register</a>
+        </div>
+      </div>
+      {% endif %}
+    </main>
+
+  </div>
+</div>
+{% endblock %}
